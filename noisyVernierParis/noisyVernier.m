@@ -330,6 +330,7 @@ try
 
     et = EyeTracker(wnd, resultsFilename, eyeFilename);
     et.showFixArea = false; % settings go here, before setup: true draws the fixation areas as circles; false (the default) hides them
+    et.bgCol = luminanceCorrection(pp.BgLum); % calibration and validation background = the window's
     et.setup();
     et.illumination = 1;  
     et.sendSettings(); % a setting changed after setup takes effect once the settings are sent again
