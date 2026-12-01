@@ -53,11 +53,8 @@ fprintf('Subject %s: eccentricity = %g degrees (%s).\n', ...
 fprintf('%s: signal strength = %g (%s).\n', ...
     signalColumn, selectedSignalStrength, signalStrengthSource);
 %% ------------------ Experiment parameters ------------------
-p.TestMode = 0;                  % 0: participant; 1: simulated; 9: fast simulated.
-p.Language = 'French';
 
-% % Grid-cell size in screen pixels.
-% p.Grid.elemPx = 5;
+p.TestMode = 0;                  % 0: participant; 1: simulated; 9: fast simulated.
 
 % Selected condition.
 p.FlankerNumber = selectedFlankerNumber;
@@ -66,41 +63,17 @@ p.FlankerRows = selectedFlankerRows;
 p.StimEcc_deg = selectedEccentricity;
 p.SignalStrength255 = selectedSignalStrength;
 
-
 % Angular size of one noise cell.
-p.CellSize_arcsec = 320.6773; %189.2
-
-% Vernier and fixation.
-p.LineWidth_arcsec = 640; % 567.6
-p.FixLineWidth_arcsec = 320; % 189.2
-p.FixLen_arcsec = 1924;      % 1135.2
-
-p.VernierOffset_arcsec = 1282; % 945.9
-p.VernierLength_arcsec = 2765;%2346.4; % 3405.3
-p.VernierGap_arcsec = 640; % 378.4
-
-% Square.
-p.SquareFlankerWidth_arcsec = 5520; %4692.8; % 5297.1
-
-p.FlankerInterspacing_arcsec = 3527; %1513.5
-p.FlankerRowSpacing_arcsec = 3527;  % 1513.5
-
-p.CueDiameter_arcsec = 500; %640
+p.CellSize_arcsec = 345;
 
 % Positions.
 p.StimEcc_deg = 7;  % Equivalent to 81 cells on this setup.
 p.FixEcc_deg = 0;
 
-% Noise settings.
-p.NoiseDistribution = 'Gaussian'; % Gaussian, Uniform, Binary, or None.
-p.RandomFlanker = 0;             % Include the central-square border.
-
 % Trial settings.
-p.VernierAbsentFraction = 0;   % Zero disables absent trials.
 p.PracticeTrials = 10;           % Per block.
 p.Trials = 100;                  % Valid regular trials per block.
-p.VernierDuration =1000;         % Milliseconds.
-% p.FrameRate = 120;
+p.VernierDuration =250;         % Milliseconds.
 
 numberOfBlocks = 10;
 

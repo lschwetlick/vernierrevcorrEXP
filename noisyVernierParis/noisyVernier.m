@@ -125,7 +125,7 @@ p.addParameter('NoiseMean255', 127.5, @isscalar);                   % [0-255] No
 p.addParameter('NoiseSD255', 32, @isscalar);                        % Noise standard deviation 
 p.addParameter('NoiseClipSD', 3, @(x) isempty(x) || (isscalar(x)))  % noise clipping limit [SDs], [] disables clipping
 p.addParameter('SignalStrength255', 30, @isscalar);                 % [0-255] additive intensity/signal strength 
-p.addParameter('RandomFlanker', 1, @isscalar);                      % [0, 1] Randomize the noise cells within the flanker border (or not)
+p.addParameter('RandomFlanker', 0, @isscalar);                      % [0, 1] Randomize the noise cells within the flanker border (or not)
 
 p.addParameter('NoiseDistribution', 'Gaussian', ...                 % Binary Noise generated deviations of −NoiseSD255 or +NoiseSD255
     @(x) any(strcmpi(x, {'Gaussian', 'Uniform', 'Binary','None'})));
@@ -160,33 +160,33 @@ p.addParameter('BlockNumber', [], ...                               % Block numb
     @(x) isempty(x) || ...
     (isscalar(x) && x >= 1 && x == fix(x)));
 
-p.addParameter('Language', 'English', ...                           % English/French as the chosen language for instructions and text
+p.addParameter('Language', 'French', ...                           % English/French as the chosen language for instructions and text
     @(x) any(strcmpi(x, {'English', 'French'})));
 
 
 %% Spatial geometry in visual-angle units
 % Supply these values from the launcher.
-p.addParameter('CellSize_arcsec', [], @isscalar);                   % [arcsecs] Cell size of the units in the grid
+p.addParameter('CellSize_arcsec', 345, @isscalar);                   % [arcsecs] Cell size of the units in the grid
 
-p.addParameter('LineWidth_arcsec', [], @isscalar);                  % [arcsecs] Nominal vernier/flanker line width (other geo: 3)
-p.addParameter('FixLineWidth_arcsec', [], @isscalar);               % [arcsecs] Fixation-cross line width
-p.addParameter('FixLen_arcsec', [], @isscalar);                     % [arcsecs] Full length of each fixation-cross arm
-p.addParameter('CueDiameter_arcsec', [], @isscalar);                % [arcsecs] Cue diameter size
+p.addParameter('LineWidth_arcsec', 640, @isscalar);                  % [arcsecs] Nominal vernier/flanker line width (other geo: 3)
+p.addParameter('FixLineWidth_arcsec', 320, @isscalar);               % [arcsecs] Fixation-cross line width
+p.addParameter('FixLen_arcsec', 1924, @isscalar);                     % [arcsecs] Full length of each fixation-cross arm
+p.addParameter('CueDiameter_arcsec', 500, @isscalar);                % [arcsecs] Cue diameter size
 
-p.addParameter('VernierOffset_arcsec', [], @isscalar);              % [arcsecs] Vernier offset size in terms of elements (other geo: 3)
-p.addParameter('VernierLength_arcsec', [], @isscalar);              % [arcsecs] Total length in terms of grid elements, must be even for equal segments
-p.addParameter('VernierGap_arcsec', [], @isscalar);                 % [arcsecs] Vernier gap size in terms of grid elements (other geo: 2)
+p.addParameter('VernierOffset_arcsec', 1282, @isscalar);              % [arcsecs] Vernier offset size in terms of elements (other geo: 3)
+p.addParameter('VernierLength_arcsec', 2765, @isscalar);              % [arcsecs] Total length in terms of grid elements, must be even for equal segments
+p.addParameter('VernierGap_arcsec', 640, @isscalar);                 % [arcsecs] Vernier gap size in terms of grid elements (other geo: 2)
 
-p.addParameter('FlankerInterspacing_arcsec', [], @isscalar);        % [arcsecs] Spacing between flankers including central one (other geo: 8)
-p.addParameter('FlankerRowSpacing_arcsec', [], @isscalar);          % [arcsecs] Vertical edge-to-edge gap between rows (other geo: 8)
-p.addParameter('SquareFlankerWidth_arcsec', [], @isscalar);         % [arcsecs] Width of square (and also height, since it is a square, even) (other geo: 28)
+p.addParameter('FlankerInterspacing_arcsec', 3527, @isscalar);        % [arcsecs] Spacing between flankers including central one (other geo: 8)
+p.addParameter('FlankerRowSpacing_arcsec', 3527, @isscalar);          % [arcsecs] Vertical edge-to-edge gap between rows (other geo: 8)
+p.addParameter('SquareFlankerWidth_arcsec', 5520, @isscalar);         % [arcsecs] Width of square (and also height, since it is a square, even) (other geo: 28)
                                                                     % Square outer width and height 
                                                                     % Also defines the randomized-noise region, even when flankers are absent:
                                                                     % RandomFlanker = 0: patch side = SquareFlankerWidth_e - 2*LineWidth_e.
                                                                     % RandomFlanker = 1: patch side = SquareFlankerWidth_e, including the border.
 
 
-p.addParameter('StimEcc_deg', [], @isscalar);                       % [deg] Target distance from fixation; Must be supplied.
+p.addParameter('StimEcc_deg', 7, @isscalar);                       % [deg] Target distance from fixation; Must be supplied.
 p.addParameter('FixEcc_deg', 0, @isscalar);                         % [deg] Fixation displacement from screen center; positive values shift it left.
 
 

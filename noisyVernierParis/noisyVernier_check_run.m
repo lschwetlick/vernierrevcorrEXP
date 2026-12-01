@@ -98,34 +98,13 @@ save(fullfile(sessionFolder, 'session_info.mat'), 'sessionInfo');
 
 
 %% ------------------ set parameters ----------------------
-p.TestMode   = 9;          % 0 normal, 1 auto-response, 9 fast+auto
-p.Language = 'French';
-% ------------------ grid definition ----------------
-% p.Grid.elemPx = 3;          
-% Angular size of one noise cell.
-p.CellSize_arcsec = 320.6773;
+p.TestMode   = 0;          % 0 normal, 1 auto-response, 9 fast+auto
 
-% Vernier and fixation.
-p.LineWidth_arcsec = 640;
-p.FixLineWidth_arcsec = 320;
-p.FixLen_arcsec = 1924;
-
-p.VernierOffset_arcsec = 1282;
-p.VernierLength_arcsec = 2565;
-p.VernierGap_arcsec = 640;
-
-% Square.
-p.SquareFlankerWidth_arcsec = 5130;
-
-p.FlankerInterspacing_arcsec = 3527;
-p.FlankerRowSpacing_arcsec = 3527;
-
-p.CueDiameter_arcsec = 500; %640
 
 % ------------------ task/sequence -------------------
 p.PracticeTrials = 10;
 p.Trials         = 100;
-%p.FrameRate = 120;
+
 p.VernierDuration=250;
 
 p.UseQuest = false;
