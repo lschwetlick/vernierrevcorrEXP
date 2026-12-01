@@ -62,9 +62,11 @@ classdef EyeTracker < handle
     methods
         function obj = EyeTracker(window, edfFile, edfCopy)
             % window: the open Psychtoolbox window. edfFile: name on the tracker, at most 8 characters
-            % before .edf (letters, digits, _). edfCopy: full path close copies the EDF to, any name.
+            % before .edf (letters, digits, _). edfCopy: full path close copies the EDF to, any name;
+            % it must not exist yet.
             [~, name, ext] = fileparts(edfFile);
             assert(numel(name) <= 8 && strcmp(ext, '.edf'), 'edfFile: at most 8 characters, then .edf (e.g. s01b02.edf)');
+            assert(exist(edfCopy, 'file') == 0, 'The EDF copy %s exists already: this session and block was recorded before.', edfCopy);
             obj.window  = window;
             obj.rect    = Screen('Rect', window);
             obj.edfFile = edfFile;
