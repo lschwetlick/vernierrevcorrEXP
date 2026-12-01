@@ -16,9 +16,12 @@ Text is available both in English and French.
 
 noisyVernier_matrix_run.m:
 
-Run 10 blocks of a chosen condition at a pre-defined eccentricity  
+Run n blocks of a chosen condition at a pre-defined eccentricity  
 
 noisyVernier_calib_run.m:
 
 Run one block of a chosen condition at a chosen eccentricity 
 
+noisyVernier_check_run.m:
+
+Run a blocks of all conditions at each calibrated signal strength (3x3)
