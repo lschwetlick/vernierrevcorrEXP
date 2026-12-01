@@ -748,10 +748,6 @@ try
                 et.sendEvent('vernierOnsetSecs',trialCntValid,vernierOnsetSecs); % send timestamp to eyetracker
                 flipDelay   = frame2sec(pp.VernierDuration);
  
-
-                screenshot=Screen('GetImage',sci.wnd,[],'frontBuffer');
-                tms=char(datetime('now','Format','yyyyMMdd_HHmmss_SSS'));
-                imwrite(screenshot,['stim_',tms,'.png'])
                 % Present Fixation Cross + Noise (baseTex) & Wait for Response
                 Screen('DrawTexture', sci.wnd, baseTex, [], pp.baseRect, 0, 0);
                 DrawFixationCross(1,pp.FixLineColor)
