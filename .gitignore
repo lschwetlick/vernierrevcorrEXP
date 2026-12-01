@@ -1,0 +1,29 @@
+# --- Data ---
+Data/
+*.mat
+*.edf
+*.log
+*.png
+*.xlsx
+
+# --- Claude files ---
+claude_*
+
+# --- macOS ---
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+
+# --- Temp / autosave files ---
+*.asv
+*.m~
+*~
+*.tmp
+*.temp
+*.bak
+*.swp
+Thumbs.db
