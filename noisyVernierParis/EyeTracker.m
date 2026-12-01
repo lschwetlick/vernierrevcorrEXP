@@ -118,6 +118,7 @@ classdef EyeTracker < handle
             obj.sendSettings();
             if obj.dummy
                 obj.report('no tracker: dummy mode, the mouse is the gaze');
+                ShowCursor(); % the mouse is the gaze, so it has to be visible
             end
         end
 
@@ -216,7 +217,11 @@ classdef EyeTracker < handle
         end
 
         function sendEvent(obj, name, trial, eventTime, extra)
-            % eventTime: PTB time of the event (a flip or key press); extra: further 'key: value' fields, optional
+            % eventTime: PTB time of the event (a flip or key press); extra: further 'key: value' fields, optional.
+            % An eventTime that is not a time (NaN: no key was pressed) gives delay: 0.
+            if ~isfinite(eventTime)
+                eventTime = GetSecs;
+            end
             msg = sprintf('event: %s trial: %d delay: %d', name, trial, round((GetSecs - eventTime) * 1000));
             if nargin == 5
                 msg = [msg ' ' extra];
