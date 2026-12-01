@@ -190,6 +190,11 @@ p.addParameter('StimEcc_deg', 7, @isscalar);                       % [deg] Targe
 p.addParameter('FixEcc_deg', 0, @isscalar);                         % [deg] Fixation displacement from screen center; positive values shift it left.
 
 
+%% Eyetracker
+p.addParameter('FixCheckTimeoutMs', 1000, @isscalar);               % [ms] time after which fixation check fails if no fixation has occured 
+p.addParameter('FixCheckMs', 100, @isscalar);                       % [ms] how long fixation must be maintained for
+p.addParameter('FixCheckRadius', 1.5, @isscalar);                   % [deg] fixation area around the marker: 1.5 deg
+
 
 
 
@@ -243,6 +248,7 @@ data        = struct(); % Trial-by-trial results.
 trialNoise  = struct('patch', {}, 'meta', {}); % Empty array of noise records.
 pmtr        = struct(); % Run metadata and result summaries.
 experimentError = [];
+et = [];                % eyetracker info
 
 try
     %% Basic PTB initialization
@@ -332,11 +338,12 @@ try
     et.showFixArea = false; % settings go here, before setup: true draws the fixation areas as circles; false (the default) hides them
     et.bgCol = luminanceCorrection(pp.BgLum); % calibration and validation background = the window's
     et.setup();
-    et.illumination = 1;  
-    et.sendSettings(); % a setting changed after setup takes effect once the settings are sent again
+    et.fixRadiusPx = p.FixCheckRadius / sci.PixelToArcdeg;
+    et.fixCheckMs = p.FixCheckMs;
+    et.fixCheckTimeoutMs= p.FixCheckTimeoutMs;
+    et.illumination = 1;      et.sendSettings(); % a setting changed after setup takes effect once the settings are sent again
     
-
-
+    
 %% Convert requested angular geometry to the drawing grid
 
     % A noise cell must contain a whole number of screen pixels.
@@ -350,7 +357,6 @@ try
 
     % Actual angular size of a cell after pixel rounding.
     cellArcsec = p.Grid.elemPx * sci.PixelToArcsec;
-    fprintf('\ncell size: %d  arcsecs\n',cellArcsec);
 
     % Convert geometry to whole grid cells.
     geometryNames = { ...
@@ -1077,7 +1083,7 @@ if ~(ischar(p.ResultsFilename) && isempty(p.ResultsFilename))
         outFile = fullfile(folder, [name '_' timestamp '.mat']);
 
         save(outFile, ...
-            'data', 'trialNoise', 'p', 'pp', 'pmtr', 'sci', ...
+            'data', 'trialNoise', 'p', 'pp', 'pmtr', 'sci','et' ...
             '-v7.3');
 
         fprintf('Results saved to:\n%s\n', outFile);
