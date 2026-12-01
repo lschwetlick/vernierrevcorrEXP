@@ -43,11 +43,10 @@ classdef EyeTracker < handle
         validationDotPx    = 10;
         validationFixMs    = 300;       % gaze must stay on each validation dot this long (longer than fixCheckMs)
         validationDotMinMs = 800;       % each validation dot stays on at least this long, so they don't jump too fast
-        validationText     = 'Eye tracker check: look at each dot.'; % shown before the validation dots
-        validationTextMs   = 1500;      % how long that text stays, so there is time to get ready
+        validationText     = 'Eye tracker check: look at each dot.\n\n Press any key to start.'; % shown before the validation dots, until a key is pressed
         firstDotTimeoutMs  = 5000;      % the first validation dot (always the centre) waits this long, not fixCheckTimeoutMs
         recalibrationText  = 'The eye tracker needs a new calibration.\n\n Call the experimenter.';
-        printRoutines      = true;      % true: each routine prints its name (and result) in the Command Window
+        printRoutines      = false;     % true: each routine prints its name (and result) in the Command Window
 
         %% Set by the constructor and setup
         window  = [];
@@ -181,6 +180,7 @@ classdef EyeTracker < handle
             end
 
             EyelinkClearCalDisplay(el);
+            KbReleaseWait(-1); % the Esc that closes this screen must be up again, or the next screen would take it as "quit"
             obj.sendSettings();
         end
 
@@ -291,7 +291,7 @@ classdef EyeTracker < handle
         end
 
         function ok = validate(obj)
-            % A quick check of the calibration. validationText for validationTextMs, then 5 dots one after
+            % A quick check of the calibration. validationText until a key is pressed, then 5 dots one after
             % the other: first the centre (which waits up to firstDotTimeoutMs), then 4 dots close around
             % it, in random order. Each dot has the fixation check (validationRadiusPx, validationFixMs)
             % and stays on for at least validationDotMinMs. If one fails: recalibrationText, then a full
@@ -309,7 +309,7 @@ classdef EyeTracker < handle
             DrawFormattedText(obj.window, obj.validationText, 'center', 'center', obj.fgCol);
             tText = Screen('Flip', obj.window);
             obj.sendEvent('ValidationStart', 0, tText);
-            WaitSecs(obj.validationTextMs / 1000);
+            obj.waitForKey();
 
             ok = true;
             for k = 1:5
@@ -331,7 +331,7 @@ classdef EyeTracker < handle
                 Screen('FillRect', obj.window, obj.bgCol);
                 DrawFormattedText(obj.window, obj.recalibrationText, 'center', 'center', obj.fgCol);
                 Screen('Flip', obj.window);
-                KbWait(-1, 3); % 3: wait until all keys are up, then for a key press, then until all keys are up again
+                obj.waitForKey();
                 obj.calibrate();
             end
         end
@@ -406,6 +406,17 @@ classdef EyeTracker < handle
                 Eyelink('ReceiveFile', obj.edfFile, obj.edfCopy);
             end
             Eyelink('Shutdown');
+        end
+
+        %% Escape
+
+        function waitForKey(obj) %#ok<MANU>
+            % waits until all keys are up, then for a key press, then until all keys are up again.
+            % Escape stops the experiment, with the error noisyVernier uses.
+            [~, keyCode] = KbWait(-1, 3);
+            if keyCode(KbName('ESCAPE'))
+                error('Aborted with Escape.');
+            end
         end
 
         %% Printing
