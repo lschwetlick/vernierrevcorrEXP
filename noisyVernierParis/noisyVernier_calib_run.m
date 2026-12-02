@@ -76,36 +76,18 @@ save(fullfile(sessionFolder, 'session_info.mat'), 'sessionInfo');
 
 
 %% ------------------ set parameters ----------------------
-p.TestMode   = 9;          % 0 normal, 1 auto-response, 9 fast+auto
-p.Language = 'French';
-% ------------------ grid definition ----------------
-% p.Grid.elemPx = 3;          
-% Angular size of one noise cell.
-p.CellSize_arcsec = 320.6773;
-
-% Vernier and fixation.
-p.LineWidth_arcsec = 640;
-p.FixLineWidth_arcsec = 320;
-p.FixLen_arcsec = 1924;
-
-p.VernierOffset_arcsec = 1282;
-p.VernierLength_arcsec = 2346.4;
-p.VernierGap_arcsec = 640;
-
-% Square.
-p.SquareFlankerWidth_arcsec = 4692.8;
-
-p.FlankerInterspacing_arcsec = 3527;
-p.FlankerRowSpacing_arcsec = 3527;
-
-p.CueDiameter_arcsec = 500; %640
+p.TestMode   = 0;          % 0 normal, 1 auto-response, 9 fast+auto
 
 % ------------------ task/sequence -------------------
-p.PracticeTrials = 10;
-p.Trials         = 100;
-%p.FrameRate = 120;
+
 p.VernierDuration=250;
 
+p.PracticeTrials = 10;
+p.Trials         = 100;
+nBlocks = 1;
+
+% Editable calibration settings.
+signalStrength = 127;  % Initial threshold guess, not a fixed intensity.
 p.UseQuest = true;
 p.QuestGuessSD = 0.5;
 p.QuestBeta = 3.5;
@@ -114,9 +96,7 @@ p.QuestStrengthRange = [1 255];
 
 %% ------------------ set the conditions --------
 
-% Editable calibration settings.
-nBlocks = 1;
-signalStrength = 127;  % Initial threshold guess, not a fixed intensity.
+
 
 % Map the dialog selection to the intended square arrangement.
 if selectedFlankerNumber == 0
