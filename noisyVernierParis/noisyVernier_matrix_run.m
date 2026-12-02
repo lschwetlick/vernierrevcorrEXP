@@ -1,7 +1,7 @@
 function noisyVernier_matrix_run
 % Run ten blocks of the selected condition.
 % Read subject-specific eccentricity and condition-specific signal strength
-% from subject_calib_parameters.xlsx beside this launcher.
+% from subject_calib_parameters.csv beside this launcher.
 
 % ------------------ housekeeping ------------------
 clear all
@@ -53,11 +53,8 @@ fprintf('Subject %s: eccentricity = %g degrees (%s).\n', ...
 fprintf('%s: signal strength = %g (%s).\n', ...
     signalColumn, selectedSignalStrength, signalStrengthSource);
 %% ------------------ Experiment parameters ------------------
-p.TestMode = 0;                  % 0: participant; 1: simulated; 9: fast simulated.
-p.Language = 'French';
 
-% % Grid-cell size in screen pixels.
-% p.Grid.elemPx = 5;
+p.TestMode = 0;                  % 0: participant; 1: simulated; 9: fast simulated.
 
 % Selected condition.
 p.FlankerNumber = selectedFlankerNumber;
@@ -66,41 +63,16 @@ p.FlankerRows = selectedFlankerRows;
 p.StimEcc_deg = selectedEccentricity;
 p.SignalStrength255 = selectedSignalStrength;
 
-
 % Angular size of one noise cell.
-p.CellSize_arcsec = 320.6773; %189.2
-
-% Vernier and fixation.
-p.LineWidth_arcsec = 640; % 567.6
-p.FixLineWidth_arcsec = 320; % 189.2
-p.FixLen_arcsec = 1924;      % 1135.2
-
-p.VernierOffset_arcsec = 1282; % 945.9
-p.VernierLength_arcsec = 2765;%2346.4; % 3405.3
-p.VernierGap_arcsec = 640; % 378.4
-
-% Square.
-p.SquareFlankerWidth_arcsec = 5520; %4692.8; % 5297.1
-
-p.FlankerInterspacing_arcsec = 3527; %1513.5
-p.FlankerRowSpacing_arcsec = 3527;  % 1513.5
-
-p.CueDiameter_arcsec = 500; %640
+p.CellSize_arcsec = 345;
 
 % Positions.
-p.StimEcc_deg = 7;  % Equivalent to 81 cells on this setup.
 p.FixEcc_deg = 0;
 
-% Noise settings.
-p.NoiseDistribution = 'Gaussian'; % Gaussian, Uniform, Binary, or None.
-p.RandomFlanker = 0;             % Include the central-square border.
-
 % Trial settings.
-p.VernierAbsentFraction = 0;   % Zero disables absent trials.
 p.PracticeTrials = 10;           % Per block.
 p.Trials = 100;                  % Valid regular trials per block.
-p.VernierDuration =1000;         % Milliseconds.
-% p.FrameRate = 120;
+p.VernierDuration =250;         % Milliseconds.
 
 numberOfBlocks = 10;
 
@@ -184,9 +156,13 @@ for blockNumber = 1:numberOfBlocks
         'BlockNumber', blockNumber);
 end
 
+waitForClosingWord( ...
+    {'La session est terminée. Veuillez appeler l''expérimentateur pour fermer la fenêtre.', ...
+     '', ...
+     'Session finished. Please call the experimenter to close the window.'}, ...
+    'done');
+
 end
-
-
 %% ------------------------------------------------------------------------
 function [subjectID, flankerNumber] = getRunSettings()
 % Ask for subject ID and flanker condition.
@@ -280,10 +256,10 @@ function [eccentricity, signalStrength, eccSource, signalSource] = ...
     columns = {'StimEcc_deg', signalColumn};
 
     if isfile(filename)
-        opts = detectImportOptions(filename, 'Sheet', 1);
+        opts = detectImportOptions(filename);
 
         if ~ismember('SubjectID', opts.VariableNames)
-            error('Excel file must contain a SubjectID column.');
+            error('CSV file must contain a SubjectID column.');
         end
 
         available = columns(ismember(columns, opts.VariableNames));
@@ -325,12 +301,8 @@ function [eccentricity, signalStrength, eccSource, signalSource] = ...
                         column, subjectID);
                 end
 
-                if k == 1 && value ~= round(value)
-                    error('StimEcc_deg must be a whole number of cells.');
-                end
-
                 values(k) = value;
-                sources{k} = 'Excel lookup';
+                sources{k} = 'CSV lookup';
             end
         end
     end
@@ -339,4 +311,51 @@ function [eccentricity, signalStrength, eccSource, signalSource] = ...
     signalStrength = values(2);
     eccSource = sources{1};
     signalSource = sources{2};
+end
+
+function waitForClosingWord(message, requiredWord)
+% Block execution until the exact required word is entered.
+
+    dlg = dialog( ...
+        'Name', 'Session complete', ...
+        'Position', [500 400 500 250], ...
+        'WindowStyle', 'modal', ...
+        'CloseRequestFcn', @(~,~) []); % Disable the X button.
+
+    movegui(dlg, 'center');
+
+    uicontrol(dlg, ...
+        'Style', 'text', ...
+        'Position', [20 110 460 120], ...
+        'String', message, ...
+        'FontSize', 12);
+
+    entry = uicontrol(dlg, ...
+        'Style', 'edit', ...
+        'Position', [80 75 260 30], ...
+        'BackgroundColor', 'white', ...
+        'FontSize', 12);
+
+    status = uicontrol(dlg, ...
+        'Style', 'text', ...
+        'Position', [20 45 380 25], ...
+        'ForegroundColor', [0.8 0 0], ...
+        'String', '');
+
+    uicontrol(dlg, ...
+        'Style', 'pushbutton', ...
+        'Position', [160 10 100 30], ...
+        'String', 'Confirm', ...
+        'Callback', @checkWord);
+
+    uicontrol(entry);
+    uiwait(dlg);
+
+    function checkWord(~, ~)
+        if strcmp(get(entry, 'String'), requiredWord)
+            delete(dlg);
+        else
+            set(status, 'String', 'Incorrect word. Please try again.');
+        end
+    end
 end
