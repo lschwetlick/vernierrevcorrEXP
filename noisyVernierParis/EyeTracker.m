@@ -58,6 +58,7 @@ classdef EyeTracker < handle
         dummy   = [];   % setup: true without a tracker: gaze comes from the mouse
         samples = [];   % this trial's samples, for trialFixation: one column per sample, rows as in Eyelink('GetQueuedData')
         trialStartTime = []; % tracker time (ms) this trial's samples start from
+        fixPosition = []     % position of fixation point in stimulus generator
     end
 
     methods
@@ -299,7 +300,10 @@ classdef EyeTracker < handle
             % Events, all with trial 0: ValidationStart, per dot FixCheckOn, FixCheckOk or FixCheckFail and
             % ValidationDot (which dot, where, passed or not), then Validation with the overall result.
             obj.report('the centre, then 4 dots around it, one after the other');
-            centre = [mean(obj.rect([1 3])), mean(obj.rect([2 4]))];
+            
+            %centre = [mean(obj.rect([1 3])), mean(obj.rect([2 4]))];
+            
+            centre = obj.fixPosition(:).'; % [x y] in screen pixels.
             offsets = obj.validationOffsetPx * [-1 0; 1 0; 0 -1; 0 1]; % left, right, above, below
             offsets = [0 0; offsets(randperm(4), :)]; % the centre first, then the 4 in random order
             timeouts = [obj.firstDotTimeoutMs, repmat(obj.fixCheckTimeoutMs, 1, 4)];

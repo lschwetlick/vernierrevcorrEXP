@@ -1,7 +1,7 @@
 function noisyVernier_matrix_run
 % Run ten blocks of the selected condition.
 % Read subject-specific eccentricity and condition-specific signal strength
-% from subject_calib_parameters.xlsx beside this launcher.
+% from subject_calib_parameters.csv beside this launcher.
 
 % ------------------ housekeeping ------------------
 clear all
@@ -67,7 +67,6 @@ p.SignalStrength255 = selectedSignalStrength;
 p.CellSize_arcsec = 345;
 
 % Positions.
-p.StimEcc_deg = 7;  % Equivalent to 81 cells on this setup.
 p.FixEcc_deg = 0;
 
 % Trial settings.
@@ -163,7 +162,7 @@ waitForClosingWord( ...
      'Session finished. Please call the experimenter to close the window.'}, ...
     'done');
 
-
+end
 %% ------------------------------------------------------------------------
 function [subjectID, flankerNumber] = getRunSettings()
 % Ask for subject ID and flanker condition.
@@ -257,10 +256,10 @@ function [eccentricity, signalStrength, eccSource, signalSource] = ...
     columns = {'StimEcc_deg', signalColumn};
 
     if isfile(filename)
-        opts = detectImportOptions(filename, 'Sheet', 1);
+        opts = detectImportOptions(filename);
 
         if ~ismember('SubjectID', opts.VariableNames)
-            error('Excel file must contain a SubjectID column.');
+            error('CSV file must contain a SubjectID column.');
         end
 
         available = columns(ismember(columns, opts.VariableNames));
@@ -302,12 +301,8 @@ function [eccentricity, signalStrength, eccSource, signalSource] = ...
                         column, subjectID);
                 end
 
-                if k == 1 && value ~= round(value)
-                    error('StimEcc_deg must be a whole number of cells.');
-                end
-
                 values(k) = value;
-                sources{k} = 'Excel lookup';
+                sources{k} = 'CSV lookup';
             end
         end
     end

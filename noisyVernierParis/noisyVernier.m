@@ -191,9 +191,12 @@ p.addParameter('FixEcc_deg', 0, @isscalar);                         % [deg] Fixa
 
 
 %% Eyetracker
+p.addParameter('EyeTrack',1,@isscalar);                             % Eyetracker used or not used, used by default
 p.addParameter('FixCheckTimeoutMs', 1000, @isscalar);               % [ms] time after which fixation check fails if no fixation has occured 
 p.addParameter('FixCheckMs', 100, @isscalar);                       % [ms] how long fixation must be maintained for
 p.addParameter('FixCheckRadius', 1.5, @isscalar);                   % [deg] fixation area around the marker: 1.5 deg
+
+
 
 
 
@@ -232,6 +235,10 @@ if p.TestMode==9
     p.ITI = 0.05;
     p.VernierDuration = 10; 
     p.FixDur=0.05;
+end
+
+if p.TestMode~=0
+    p.EyeTrack = 0;
 end
 
 % Validate text options and standardize their spelling/capitalization.
@@ -329,20 +336,29 @@ try
     %% Eyetracker
     % to-do: 6 character hash and some signifier that it is our experiment 
     % no special characters
- 
-    eyeFilename = strcat(p.ResultsFilename(1:end-3),'edf');
-  
-    resultsFilename = sprintf('s%02d_b%02d.edf',p.SessionNumber, p.BlockNumber);
 
-    et = EyeTracker(wnd, resultsFilename, eyeFilename);
-    et.showFixArea = false; % settings go here, before setup: true draws the fixation areas as circles; false (the default) hides them
-    et.bgCol = luminanceCorrection(pp.BgLum); % calibration and validation background = the window's
-    et.setup();
-    et.fixRadiusPx = p.FixCheckRadius / sci.PixelToArcdeg;
-    et.fixCheckMs = p.FixCheckMs;
-    et.fixCheckTimeoutMs= p.FixCheckTimeoutMs;
-    et.illumination = 1;      et.sendSettings(); % a setting changed after setup takes effect once the settings are sent again
-    
+
+    if p.EyeTrack
+        if p.FlankerNumber == 1
+            letter = 'c';
+        elseif p.FlankerNumber == 11
+            letter = 'u';
+        else
+            letter = 'n';
+        end
+
+        eyeFilename = strcat(p.ResultsFilename(1:end-4),sprintf('%s.edf',letter));
+        resultsFilename = sprintf('s%02d_b%02d_%s.edf',p.SessionNumber, p.BlockNumber,letter);
+        et = EyeTracker(wnd, resultsFilename, eyeFilename);
+        et.showFixArea = false; % settings go here, before setup: true draws the fixation areas as circles; false (the default) hides them
+        et.bgCol = luminanceCorrection(pp.BgLum); % calibration and validation background = the window's
+        et.setup();
+        et.fixRadiusPx = p.FixCheckRadius / sci.PixelToArcdeg;
+        et.fixCheckMs = p.FixCheckMs;
+        et.fixCheckTimeoutMs= p.FixCheckTimeoutMs;
+        et.illumination = 1;    
+    end
+        
     
 %% Convert requested angular geometry to the drawing grid
 
@@ -481,6 +497,13 @@ try
     % Eccentricities
     pp.StimEcc = pp.elemPx * p.StimEcc_e;
     pp.FixEcc = pp.elemPx * p.FixEcc_e;
+    % Actual fixation position in pixels.
+    pp.posFix = [sci.width, sci.height]/2 - [pp.FixEcc, 0];
+
+    if p.EyeTrack
+        et.fixPosition = pp.posFix;
+        et.sendSettings();
+    end
 
     % Orientation & timing
     pp.VernierDuration = max(1, round(msec2frame(p.VernierDuration)));
@@ -574,12 +597,14 @@ try
     KbQueueStart;
     
     % Calibration Starts here
-    et.calibrate();
-    et.validate();
-    
-    % Recording Starts here
-    if ~et.startRecording()
-            error('The tracker could not start recording.');
+     if p.EyeTrack
+        et.calibrate();
+        et.validate();
+        
+        % Recording Starts here
+        if ~et.startRecording()
+                error('The tracker could not start recording.');
+        end
     end
 
     %% --- Practice/regular loop.
@@ -611,7 +636,7 @@ try
 
         endOfTrialSecs = GetSecs();
         trialCntValid  = 0;
-
+        checkCounter = 0;
         while trialCntValid < maxTrialCnt(isPracticePhase+1)
             
             dataPoolBase = 0;
@@ -640,10 +665,10 @@ try
             end
 
             %% Positions (snap to grid cell centers)
-            center = [sci.width, sci.height]/2;
+            %center = [sci.width, sci.height]/2;
 
-            desiredFix = center - [pp.FixEcc, 0];    % Position fixation: positive FixEcc shifts it left of center.
-            pp.posFix=desiredFix;
+            %desiredFix = center - [pp.FixEcc, 0];    % Position fixation: positive FixEcc shifts it left of center.
+            %pp.posFix=desiredFix;
 
             if p.StimSide == 0
                 side = minusPlusOne(randi(2)); 
@@ -721,28 +746,50 @@ try
                 flipLastSecs=Screen('Flip', sci.wnd);
                 trialStartSecs=flipLastSecs;
 
-                % Draw Fixation Cross + Noise (baseTex) 
-                Screen('DrawTexture', sci.wnd, baseTex, [], pp.baseRect, 0, 0);
-                DrawFixationCross(1,pp.FixLineColor);
-                DrawCue(pp.FixLineColor, pp.CueDiameter);
-
+            
                 % send noise presentation time-stamp trialStartSecs
-                et.sendEvent('habituationStart',trialCntValid,trialStartSecs);
-                WaitSecs(p.FixDur);
-                % fixation check can take between 100-1000 ms 
-                if ~et.fixationCheck(pp.posFix, trialCntValid)
-                    et.stopRecording();
-                    et.validate(); % gaze never settled on the dot: check the calibration
-                    % we assume that everything is fine after validation,
-                    % so we start recording again 
-                    et.startRecording(); 
+                if p.EyeTrack
+                    % Draw Fixation Cross + Noise (baseTex) 
+                    Screen('DrawTexture', sci.wnd, baseTex, [], pp.baseRect, 0, 0);
+                    DrawFixationCross(1,pp.FixLineColor);
+                    DrawCue(pp.FixLineColor, pp.CueDiameter);
 
-                    % continue should send us to the beginnng of a new
-                    % trial where the trial counter is not updated
-                    % (preceeding trial doesn't count due to the fixation
-                    % check failing
-                    continue
+                    et.sendEvent('habituationStart',trialCntValid,trialStartSecs);
+                    WaitSecs(p.FixDur);
+
+                    if ~et.fixationCheck(pp.posFix, trialCntValid)
+                        checkCounter = checkCounter + 1;
+
+                        % Discard this attempt's textures before retrying.
+                        Screen('Close', sigTex);
+                        Screen('Close', baseTex);
+
+                        if checkCounter == 3
+                            et.stopRecording();
+                            et.validate(); % gaze never settled on the dot: check the calibration
+                            % we assume that everything is fine after validation,
+                            % so we start recording again 
+                            et.startRecording(); 
+                        elseif checkCounter >= 4
+                            p.InfoScreenFct(wnd, 'call', p.TestMode ~= 0, p.Language);
+                            et.calibrate();
+                            et.validate();
+                            checkCounter = 0 ;
+                        else
+                            p.InfoScreenFct(wnd, 'fixate', p.TestMode ~= 0, p.Language);
+                            continue
+                        end
+                        % continue should send us to the beginnng of a new
+                        % trial where the trial counter is not updated
+                        % (preceeding trial doesn't count due to the fixation
+                        % check failing
+                        continue
+                    end
+                    checkCounter = 0;
+                else
+                    WaitSecs(p.FixDur);
                 end
+
 
                 % Draw & Present Vernier + Random Noise Patch (sigTex)
                 Screen('DrawTexture', sci.wnd, sigTex, [], pp.baseRect, 0, 0);
@@ -751,30 +798,30 @@ try
                
                 [flipLastSecs, ~, ~, ~] = Screen('Flip', wnd);
                 vernierOnsetSecs= flipLastSecs;
-                et.sendEvent('vernierOnsetSecs',trialCntValid,vernierOnsetSecs); % send timestamp to eyetracker
+                if p.EyeTrack
+                    et.sendEvent('vernierOnsetSecs',trialCntValid,vernierOnsetSecs); % send timestamp to eyetracker
+                end
                 flipDelay   = frame2sec(pp.VernierDuration);
  
-
-                screenshot=Screen('GetImage',sci.wnd,[],'frontBuffer');
-                tms=char(datetime('now','Format','yyyyMMdd_HHmmss_SSS'));
-                imwrite(screenshot,['stim_',tms,'.png'])
                 % Present Fixation Cross + Noise (baseTex) & Wait for Response
                 Screen('DrawTexture', sci.wnd, baseTex, [], pp.baseRect, 0, 0);
                 DrawFixationCross(1,pp.FixLineColor)
                 DrawCue(pp.FixLineColor, pp.CueDiameter);
                 
                 [lastStimOffset, ~, ~, missedLast] = Screen('Flip', wnd,  flipLastSecs + flipDelay - sci.slack);
-                et.sendEvent('lastStimOffset',trialCntValid,lastStimOffset); % send timestamp to eyetracker
+                if p.EyeTrack
+                    et.sendEvent('lastStimOffset',trialCntValid,lastStimOffset); % send timestamp to eyetracker
+                end
                 isTimingErrLast = missedLast > 0;
 
                
                 
                 %% --- Check whether fixation was maintained 
                 % fixated should be true if fixation was within the window and
-                % complete will give NaN if there is some blinking
+                % complete will give false if traces are missing
                 %[fixated, complete] = et.trialFixation(pp.posFix); % afterwards: was it on the dot in every sample?
-               fixated = true;
-               complete = true;
+                fixated = true;
+                complete = true;
 
                 % Clean up: discard open textures
                 Screen('Close', sigTex);
@@ -817,8 +864,11 @@ try
                 break
             end
 
-            et.sendEvent('TrialEnd', trialCntValid, responseSecs, sprintf('fixated: %d complete: %d recording: %d', ...
-                fixated, complete, et.isRecording()));
+            if p.EyeTrack
+                et.sendEvent('TrialEnd', trialCntValid, responseSecs, sprintf('fixated: %d complete: %d recording: %d', ...
+                    fixated, complete, et.isRecording()));
+            end
+
             %% --- Handle response
 
             if isEsc
@@ -831,6 +881,7 @@ try
                 %--- Check for early response.
                 isValid = answerTi > 0;                           
                 isEarly = ~isValid;
+                isValid = isValid && fixated && complete;
                 answerDir = minusPlusOne(keyIdx);
 
                 if ~isVernierAbsent
@@ -906,6 +957,7 @@ try
 
             %--- Proceed within the trial sequence.
             trialCntValid = trialCntValid + double(isValid);
+            checkCounter = 1;
 
             if ~isPracticePhase
                 %--- If we are past the start trial confirmation phase, the
@@ -1556,17 +1608,19 @@ function isEsc = showInfoScreenPTB(wnd, txt, isTest, language)
     KbName('UnifyKeyNames');
     escapeKey = KbName('ESCAPE');
 
-    % Rows: practice, regular, done. Columns: English, French.
+    % Rows: practice, regular, done, fixate,call. Columns: English, French.
     messages = {
         'Practice trials\n\nPress any key to begin.', 'Essais d''entraînement\n\nAppuyez sur n''importe quelle touche pour commencer.';
         'The main block will now begin.\n\nPress any key to continue.', 'Le bloc principal va commencer.\n\nAppuyez sur n''importe quelle touche pour continuer.';
-        'This block is complete.\n\nThank you for participating.','Ce bloc est terminé.\n\nMerci pour votre participation.'
+        'This block is complete.\n\nThank you for participating.','Ce bloc est terminé.\n\nMerci pour votre participation.';
+        'Please fixate. Press space to continue.', 'Veuillez fixer le point de fixation. Appuyez sur la barre d''espace pour continuer.';
+        'Call the experimenter.', 'Appelez l''expérimentateur.'
     };
 
     specialValue = lower(strtrim(txt));
     % Find the message row: practice = 1, regular = 2, done = 3.
     messageIndex = find(strcmp(specialValue, ...
-        {'practice', 'regular', 'done'}), 1);
+        {'practice', 'regular', 'done','fixate','call'}), 1);
 
     % Select the predefined message in English (column 1) or French (column 2).
     % If txt is custom text, leave it unchanged.
@@ -1798,7 +1852,7 @@ end
 function cleanupPTB()
 % Restore MATLAB and close Psychtoolbox resources.
 
-    global sci et
+    global sci et p
 
     if isfield(sci, 'responseQueueCreated') && sci.responseQueueCreated
         try
@@ -1823,8 +1877,10 @@ function cleanupPTB()
 
     % stop & close eyetracker
     try
-        et.stopRecording();
-        et.close();
+        if p.EyeTrack
+            et.stopRecording();
+            et.close();
+        end
     catch
     end
 
