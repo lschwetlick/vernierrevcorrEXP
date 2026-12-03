@@ -9,7 +9,7 @@ function checkCalibration(matFile)
     strengthRange = loaded.p.QuestStrengthRange; % the signal strengths QUEST was allowed to test
     binWidth      = 10;                          % bins of the two bottom plots, in signal strength
     
-    figure('Name', matFile, 'Color', 'w', 'Position', [100 100 1100 800]);
+    fig = figure('Visible', 'off', 'Color', 'w', 'Position', [100 100 1100 800]); % hidden: only the PDF is wanted
     layout = tiledlayout(2, 2, 'TileSpacing', 'compact', 'Padding', 'loose'); % loose: a margin around the plots
     nexttile; plotQuestTrials(data, quest);
     nexttile; plotThresholds(data, quest, strengthRange);
@@ -22,13 +22,11 @@ function checkCalibration(matFile)
         loaded.p.subjnr, loaded.p.FlankerNumber, questThreshold, questInterval), ...
         'Interpreter', 'none', 'FontSize', 14, 'FontWeight', 'bold');
     
-    % save, with the margin and without the zoom and pan buttons MATLAB shows over each plot
+    % save, with the margin, and close the hidden figure
     annotation('rectangle', [0 0 1 1], 'Color', 'w'); % invisible frame around the whole figure: exportgraphics would otherwise crop the margin away
-    for ax = findall(gcf, 'Type', 'axes')'
-        ax.Toolbar.Visible = 'off';
-    end
     [folder, name] = fileparts(matFile);
-    exportgraphics(gcf, fullfile(folder, [name '.pdf']), 'ContentType', 'vector');
+    exportgraphics(fig, fullfile(folder, [name '.pdf']), 'ContentType', 'vector');
+    close(fig);
 end
 
 

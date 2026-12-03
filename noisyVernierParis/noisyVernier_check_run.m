@@ -175,6 +175,9 @@ waitForClosingWord( ...
      'Session finished. Please call the experimenter to close the window.'}, ...
     'done');
 
+% report card (PDF) of this session, in its folder
+checkCalibrationChecks(sessionFolder);
+
 end
 function subjectID = getRunSettings()
 % Ask for participant ID. Eccentricity is read from CSV.

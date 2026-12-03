@@ -30,7 +30,7 @@ subject = loaded.p.subjnr;
 percentCorrect = 100 * hits ./ trials; % NaN where a block is missing
 
 % plot: one group per condition, one bar per calibration
-figure('Name', sessionFolder, 'Color', 'w', 'Position', [100 100 900 600]);
+fig = figure('Visible', 'off', 'Color', 'w', 'Position', [100 100 900 600]); % hidden: only the PDF is wanted
 layout = tiledlayout(1, 1, 'Padding', 'loose'); % loose: a margin around the plot
 nexttile; hold on
 colors = [0.6 0.6 0.6; 0 0.45 0.74; 0.85 0.33 0.10];
@@ -52,10 +52,8 @@ legend(bars, compose('strength from %s calibration: %.0f', string(sourceNames(:)
 title(layout, sprintf('%s   |   calibration check, %s', subject, strrep(session, '_', ' ')), ...
     'Interpreter', 'none', 'FontSize', 14, 'FontWeight', 'bold');
 
-% save, with the margin and without the zoom and pan buttons MATLAB shows over the plot
+% save, with the margin, and close the hidden figure
 annotation('rectangle', [0 0 1 1], 'Color', 'w'); % invisible frame around the whole figure: exportgraphics would otherwise crop the margin away
-for ax = findall(gcf, 'Type', 'axes')'
-    ax.Toolbar.Visible = 'off';
-end
-exportgraphics(gcf, fullfile(files(1).folder, sprintf('%s_check_%s.pdf', subject, session)), 'ContentType', 'vector');
+exportgraphics(fig, fullfile(files(1).folder, sprintf('%s_check_%s.pdf', subject, session)), 'ContentType', 'vector');
+close(fig);
 end
