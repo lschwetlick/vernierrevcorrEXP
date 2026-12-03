@@ -146,6 +146,9 @@ catch e
     rethrow(e);
 end
 
+% report card (PDF) for each block of this session, next to its results file
+for file = dir(fullfile(sessionFolder, '*_block_*.mat'))', checkCalibration(fullfile(file.folder, file.name)); end
+
 end
 
 function [subjectID, flankerNumber, eccentricity] = getRunSettings()
