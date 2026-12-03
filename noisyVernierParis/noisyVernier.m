@@ -794,10 +794,10 @@ try
                     DrawFixationCross(1,pp.FixLineColor);
                     DrawCue(pp.FixLineColor, pp.CueDiameter);
 
-                    et.sendEvent('habituationStart',dataCnt,trialStartSecs);
+                    et.sendEvent('habituationStart',dataCnt+1,trialStartSecs);
                     WaitSecs(p.FixDur);
 
-                    if ~et.fixationCheck(pp.posFix, dataCnt)
+                    if ~et.fixationCheck(pp.posFix, dataCnt+1)
                         checkCounter = checkCounter + 1;
 
                         % Discard this attempt's textures before retrying.
@@ -848,7 +848,7 @@ try
                 [flipLastSecs, ~, ~, ~] = Screen('Flip', wnd);
                 vernierOnsetSecs= flipLastSecs;
                 if p.EyeTrack
-                    et.sendEvent('vernierOnsetSecs',dataCnt,vernierOnsetSecs); % send timestamp to eyetracker
+                    et.sendEvent('vernierOnsetSecs',dataCnt+1,vernierOnsetSecs); % send timestamp to eyetracker
                 end
                 flipDelay   = frame2sec(pp.VernierDuration);
  
@@ -859,7 +859,7 @@ try
                 
                 [lastStimOffset, ~, ~, missedLast] = Screen('Flip', wnd,  flipLastSecs + flipDelay - sci.slack);
                 if p.EyeTrack
-                    et.sendEvent('lastStimOffset',dataCnt,lastStimOffset); % send timestamp to eyetracker
+                    et.sendEvent('lastStimOffset',dataCnt+1,lastStimOffset); % send timestamp to eyetracker
                 end
                 isTimingErrLast = missedLast > 0;
 
@@ -913,13 +913,16 @@ try
             end
 
             %% --- Handle response
+            
 
             if isEsc
                 error('Aborted with Escape.');
             end
 
+            endOfTrialSecs = GetSecs();
+
             if p.EyeTrack
-                et.sendEvent('TrialEnd', dataCnt, responseSecs, sprintf('fixated: %d complete: %d recording: %d', ...
+                et.sendEvent('TrialEnd', dataCnt+1, endOfTrialSecs, sprintf('fixated: %d complete: %d recording: %d', ...
                     fixated, complete, et.isRecording()));
             end
 
