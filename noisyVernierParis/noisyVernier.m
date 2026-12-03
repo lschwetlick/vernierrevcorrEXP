@@ -177,8 +177,8 @@ p.addParameter('VernierOffset_arcsec', 1282, @isscalar);              % [arcsecs
 p.addParameter('VernierLength_arcsec', 2765, @isscalar);              % [arcsecs] Total length in terms of grid elements, must be even for equal segments
 p.addParameter('VernierGap_arcsec', 640, @isscalar);                 % [arcsecs] Vernier gap size in terms of grid elements (other geo: 2)
 
-p.addParameter('FlankerInterspacing_arcsec', 3527, @isscalar);        % [arcsecs] Spacing between flankers including central one (other geo: 8)
-p.addParameter('FlankerRowSpacing_arcsec', 3527, @isscalar);          % [arcsecs] Vertical edge-to-edge gap between rows (other geo: 8)
+p.addParameter('FlankerInterspacing_arcsec', 2762.4752, @isscalar);        % [arcsecs] Spacing between flankers including central one (other geo: 8)
+p.addParameter('FlankerRowSpacing_arcsec', 2762.4752, @isscalar);          % [arcsecs] Vertical edge-to-edge gap between rows (other geo: 8)
 p.addParameter('SquareFlankerWidth_arcsec', 5520, @isscalar);         % [arcsecs] Width of square (and also height, since it is a square, even) (other geo: 28)
                                                                     % Square outer width and height 
                                                                     % Also defines the randomized-noise region, even when flankers are absent:
@@ -442,9 +442,7 @@ try
     pmtr.Geometry.Requested.CueDiameter_arcsec = p.CueDiameter_arcsec;
     pmtr.Geometry.Realized.CueDiameter_arcsec = ...
         pp.CueDiameter * sci.PixelToArcsec;
-    
-    disp(p.VernierLength_e);
-  
+      
     assert(p.VernierLength_e >= 2 && ...
            mod(p.VernierLength_e, 2) == 0, ...
         'Converted Vernier length must contain an even number of cells.');
@@ -456,6 +454,31 @@ try
     assert(p.FixLineWidth_e >= 1 && p.FixLen_e >= 1, ...
         'Converted fixation dimensions must be at least one cell.');
 
+    % Line thickness must occupy at least one cell.
+    assert(p.LineWidth_e >= 1, ...
+        'Converted line width must be at least one cell.');
+
+    % Full Vernier bounding box, including offset and gap.
+    vWidth_e  = p.LineWidth_e + p.VernierOffset_e;
+    vHeight_e = p.VernierLength_e + p.VernierGap_e;
+
+    % Square interior, excluding its borders.
+    innerSide_e = p.SquareFlankerWidth_e - 2*p.LineWidth_e;
+
+    assert(innerSide_e > 0, ...
+        'Square width must exceed twice the line width.');
+
+    % Matching parity allows exact centring using whole-cell indices.
+    assert( ...
+        mod(vWidth_e, 2) == mod(p.SquareFlankerWidth_e, 2) && ...
+        mod(vHeight_e, 2) == mod(p.SquareFlankerWidth_e, 2), ...
+        'Vernier bounding-box dimensions and square width must have matching parity.');
+
+    % Preserve your requirement of one empty cell on every side.
+    assert( ...
+        vWidth_e <= innerSide_e - 2 && ...
+        vHeight_e <= innerSide_e - 2, ...
+        'Vernier must leave at least one empty cell on every side inside the square.');
 
     % system info
     [~,sci.OSVersion] = dos('ver');
@@ -651,7 +674,7 @@ try
 
         endOfTrialSecs = GetSecs();
         trialCntValid  = 0;
-        checkCounter = 0;
+
         while trialCntValid < maxTrialCnt(isPracticePhase+1)
             
             dataPoolBase = 0;
@@ -701,6 +724,8 @@ try
             Screen('Flip', sci.wnd);
 
             %% --- Stimulus presentation
+            checkCounter = 0;
+
             while true
                 iti = p.ITI(:)'.*[1,1]; 
                 thisITI = iti(1) + diff(iti)*rand();
@@ -761,7 +786,7 @@ try
                 flipLastSecs=Screen('Flip', sci.wnd);
                 trialStartSecs=flipLastSecs;
 
-            
+                
                 % send noise presentation time-stamp trialStartSecs
                 if p.EyeTrack
                     % Draw Fixation Cross + Noise (baseTex) 
@@ -769,10 +794,10 @@ try
                     DrawFixationCross(1,pp.FixLineColor);
                     DrawCue(pp.FixLineColor, pp.CueDiameter);
 
-                    et.sendEvent('habituationStart',trialCntValid,trialStartSecs);
+                    et.sendEvent('habituationStart',dataCnt,trialStartSecs);
                     WaitSecs(p.FixDur);
 
-                    if ~et.fixationCheck(pp.posFix, trialCntValid)
+                    if ~et.fixationCheck(pp.posFix, dataCnt)
                         checkCounter = checkCounter + 1;
 
                         % Discard this attempt's textures before retrying.
@@ -784,11 +809,20 @@ try
                             et.validate(); % gaze never settled on the dot: check the calibration
                             % we assume that everything is fine after validation,
                             % so we start recording again 
-                            et.startRecording(); 
+
+                            if ~et.startRecording()
+                                error('The tracker could not start recording.');
+                            end
+
                         elseif checkCounter >= 4
                             p.InfoScreenFct(wnd, 'call', p.TestMode ~= 0, p.Language);
                             et.calibrate();
                             et.validate();
+
+                            if ~et.startRecording()
+                                error('The tracker could not start recording.');
+                            end
+
                             checkCounter = 0 ;
                         else
                             p.InfoScreenFct(wnd, 'fixate', p.TestMode ~= 0, p.Language);
@@ -814,7 +848,7 @@ try
                 [flipLastSecs, ~, ~, ~] = Screen('Flip', wnd);
                 vernierOnsetSecs= flipLastSecs;
                 if p.EyeTrack
-                    et.sendEvent('vernierOnsetSecs',trialCntValid,vernierOnsetSecs); % send timestamp to eyetracker
+                    et.sendEvent('vernierOnsetSecs',dataCnt,vernierOnsetSecs); % send timestamp to eyetracker
                 end
                 flipDelay   = frame2sec(pp.VernierDuration);
  
@@ -825,14 +859,14 @@ try
                 
                 [lastStimOffset, ~, ~, missedLast] = Screen('Flip', wnd,  flipLastSecs + flipDelay - sci.slack);
                 if p.EyeTrack
-                    et.sendEvent('lastStimOffset',trialCntValid,lastStimOffset); % send timestamp to eyetracker
+                    et.sendEvent('lastStimOffset',dataCnt,lastStimOffset); % send timestamp to eyetracker
                 end
                 isTimingErrLast = missedLast > 0;
 
                
                 
                 %% --- Check whether fixation was maintained 
-                % fixated should be true if fixation was within the window and
+                % TO-DO: fixated should be true if fixation was within the window and
                 % complete will give false if traces are missing
                 %[fixated, complete] = et.trialFixation(pp.posFix); % afterwards: was it on the dot in every sample?
                 fixated = true;
@@ -840,7 +874,6 @@ try
 
                 % Clean up: discard open textures
                 Screen('Close', sigTex);
-                % Screen('Close', baseTex);
 
                 %--- First check for response.
                 if isEsc
@@ -879,17 +912,18 @@ try
                 break
             end
 
-            if p.EyeTrack
-                et.sendEvent('TrialEnd', trialCntValid, responseSecs, sprintf('fixated: %d complete: %d recording: %d', ...
-                    fixated, complete, et.isRecording()));
-            end
-
             %% --- Handle response
 
             if isEsc
                 error('Aborted with Escape.');
             end
 
+            if p.EyeTrack
+                et.sendEvent('TrialEnd', dataCnt, responseSecs, sprintf('fixated: %d complete: %d recording: %d', ...
+                    fixated, complete, et.isRecording()));
+            end
+
+            
             %---
             if keyIdx
                 answerTi = 1000*(responseSecs-lastStimOffset);    % Reaction time in milliseconds relative to stimulus offset. 
@@ -972,7 +1006,6 @@ try
 
             %--- Proceed within the trial sequence.
             trialCntValid = trialCntValid + double(isValid);
-            checkCounter = 1;
 
             if ~isPracticePhase
                 %--- If we are past the start trial confirmation phase, the
@@ -1894,8 +1927,20 @@ function cleanupPTB()
     % stop & close eyetracker
     try
         if p.EyeTrack
-            et.stopRecording();
-            et.close();
+            try
+                et.stopRecording();
+            catch err
+                warning('noisyVernier:EyeTrackerStop', ...
+                    'Could not stop eye-tracker recording: %s', err.message);
+            end
+
+            try
+                et.close();
+            catch err
+                warning('noisyVernier:EyeTrackerClose', ...
+                    'Could not close the eye tracker or transfer the EDF: %s', ...
+                    err.message);
+            end
         end
     catch
     end

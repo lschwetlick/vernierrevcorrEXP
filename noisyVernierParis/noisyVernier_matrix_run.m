@@ -19,7 +19,7 @@ experimentFolder = fileparts(mfilename('fullpath'));
 
 %% ------------------ CSV settings ------------------
 
-defaultEccentricity = 7;   % Degrees.
+defaultEccentricity = 6.9;   % Degrees.
 defaultSignalStrength = 255;
 
 settingsFile = fullfile( ...
@@ -67,12 +67,10 @@ p.SignalStrength255 = selectedSignalStrength;
 p.CellSize_arcsec = 345;
 
 % Positions.
-p.FixEcc_deg = 0;
 
 % Trial settings.
 p.PracticeTrials = 10;           % Per block.
 p.Trials = 100;                  % Valid regular trials per block.
-p.VernierDuration =250;         % Milliseconds.
 
 numberOfBlocks = 10;
 
