@@ -80,14 +80,13 @@ p.TestMode   = 0;          % 0 normal, 1 auto-response, 9 fast+auto
 
 % ------------------ task/sequence -------------------
 
-p.VernierDuration=250;
-
 p.PracticeTrials = 10;
 p.Trials         = 100;
 nBlocks = 1;
 
 % Editable calibration settings.
 signalStrength = 127;  % Initial threshold guess, not a fixed intensity.
+
 p.UseQuest = true;
 p.QuestGuessSD = 0.5;
 p.QuestBeta = 3.5;

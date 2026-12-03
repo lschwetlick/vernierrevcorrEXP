@@ -63,9 +63,6 @@ p.FlankerRows = selectedFlankerRows;
 p.StimEcc_deg = selectedEccentricity;
 p.SignalStrength255 = selectedSignalStrength;
 
-% Angular size of one noise cell.
-p.CellSize_arcsec = 345;
-
 % Positions.
 
 % Trial settings.

@@ -111,8 +111,6 @@ p.TestMode   = 0;          % 0 normal, 1 auto-response, 9 fast+auto
 p.PracticeTrials = 10;
 p.Trials         = 100;
 
-p.VernierDuration=250;
-
 p.UseQuest = false;
 p.VernierAbsentFraction = 0;
 p.StartTrialReps = [0 0];
