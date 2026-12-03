@@ -186,7 +186,7 @@ p.addParameter('SquareFlankerWidth_arcsec', 5520, @isscalar);         % [arcsecs
                                                                     % RandomFlanker = 1: patch side = SquareFlankerWidth_e, including the border.
 
 
-p.addParameter('StimEcc_deg', 7, @isscalar);                       % [deg] Target distance from fixation; Must be supplied.
+p.addParameter('StimEcc_deg', 6.9, @isscalar);                       % [deg] Target distance from fixation; Must be supplied.
 p.addParameter('FixEcc_deg', 0, @isscalar);                         % [deg] Fixation displacement from screen center; positive values shift it left.
 
 
@@ -257,6 +257,7 @@ pmtr        = struct(); % Run metadata and result summaries.
 experimentError = [];
 et = [];                % eyetracker info
 
+timestamp = char(datetime('now', 'Format', 'yyyyMMdd_HHmmss'));
 try
     %% Basic PTB initialization
     PsychDefaultSetup(1);
@@ -338,7 +339,13 @@ try
     % no special characters
 
 
+    pmtr.EyeTracking = struct();
+    pmtr.EyeTracking.Enabled = logical(p.EyeTrack);
     if p.EyeTrack
+
+    pmtr.EyeTracking.HostFilename = '';
+    pmtr.EyeTracking.LocalFilename = '';
+
         if p.FlankerNumber == 1
             letter = 'c';
         elseif p.FlankerNumber == 11
@@ -347,8 +354,8 @@ try
             letter = 'n';
         end
 
-        eyeFilename = strcat(p.ResultsFilename(1:end-4),sprintf('%s.edf',letter));
-        resultsFilename = sprintf('s%02d_b%02d_%s.edf',p.SessionNumber, p.BlockNumber,letter);
+        eyeFilename = sprintf('%s%s_%s.edf',p.ResultsFilename(1:end-4), letter, timestamp);
+        resultsFilename = sprintf('s%02d%sb%02d.edf',p.SessionNumber,letter,p.BlockNumber);
         et = EyeTracker(wnd, resultsFilename, eyeFilename);
         et.showFixArea = false; % settings go here, before setup: true draws the fixation areas as circles; false (the default) hides them
         et.bgCol = luminanceCorrection(pp.BgLum); % calibration and validation background = the window's
@@ -356,7 +363,15 @@ try
         et.fixRadiusPx = p.FixCheckRadius / sci.PixelToArcdeg;
         et.fixCheckMs = p.FixCheckMs;
         et.fixCheckTimeoutMs= p.FixCheckTimeoutMs;
-        et.illumination = 1;    
+        et.illumination = 3;    
+        et.sendSettings;
+        % Save eye-tracking metadata
+        pmtr.EyeTracking.HostFilename = resultsFilename;
+        pmtr.EyeTracking.LocalFilename = eyeFilename;
+        pmtr.EyeTracking.FixRadiusPx = et.fixRadiusPx;
+        pmtr.EyeTracking.Illumination = et.illumination;
+        pmtr.EyeTracking.FixCheckTimeoutMs = et.fixCheckTimeoutMs;
+        pmtr.EyeTracking.FixCheckMs = et.fixCheckMs;
     end
         
     
@@ -1007,6 +1022,8 @@ try
             data.SignalStrength255(dataCnt) = pp.SignalStrength;
             data.questUpdated(dataCnt) = false;
             data.questBounded(dataCnt) = questBounded;
+            data.fixated(dataCnt) = fixated;
+            data.fixationComplete(dataCnt) = complete;
 
             trialNoise(dataCnt).patch = patch;    % Hc x Wc (double), may be []
             trialNoise(dataCnt).meta  = meta;     % RNG states, noise mean, cell dimensions, and texture origin.
@@ -1064,7 +1081,7 @@ try
     
     %% Percent correct for non-practice, vernier-present, valid attempts
     pc = NaN;
-    if isfield(data, 'isPractice') && isfield(data, 'HITS') && ~isempty(data.HITS)
+    if isfield(data, 'isPractice') && isfield(data, 'HITS') && ~isempty(data.HITS) 
         analysisTrials = (data.isPractice == 0) & (data.isVernierAbsent == 0) & (data.VALID == 1);
         if any(analysisTrials)
             pc = 100 * mean(data.HITS(analysisTrials));
@@ -1072,8 +1089,10 @@ try
     end
     
     p.pc = pc;
-    isEsc = p.InfoScreenFct( ...
-        wnd, sprintf('PC = %.1f %%', pc), p.TestMode ~= 0, p.Language);
+    if p.UseQuest
+        isEsc = p.InfoScreenFct( ...
+            wnd, sprintf('PC = %.1f %%', pc), p.TestMode ~= 0, p.Language);
+    end
     
     if isEsc
         error('Aborted with ESC...');
@@ -1108,9 +1127,6 @@ cleanupPTB();
 %% Save once
 if ~(ischar(p.ResultsFilename) && isempty(p.ResultsFilename))
     
-        timestamp = char(datetime('now', ...
-            'Format', 'yyyyMMdd_HHmmss'));
-
         if ~isempty(experimentError)
             % Interrupted run: save partial results.
             folder = pwd;
@@ -1135,7 +1151,7 @@ if ~(ischar(p.ResultsFilename) && isempty(p.ResultsFilename))
         outFile = fullfile(folder, [name '_' timestamp '.mat']);
 
         save(outFile, ...
-            'data', 'trialNoise', 'p', 'pp', 'pmtr', 'sci','et', ...
+            'data', 'trialNoise', 'p', 'pp', 'pmtr', 'sci', ...
             '-v7.3');
 
         fprintf('Results saved to:\n%s\n', outFile);
