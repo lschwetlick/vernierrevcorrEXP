@@ -245,19 +245,6 @@ xlabel('Block number'); ylabel('Percent correct');
 title('Block order (labels show SS source)');
 grid on
 
-% Plot 4: trial counts behind each estimate.
-axes('Parent', fig, 'Position', [0.59 0.25 0.34 0.25]);
-hold on
-for c = 1:3
-    bar((1:nLevels) + (c-2)*0.25, counts(c, :), 0.22, ...
-        'FaceColor', colors(c, :));
-end
-set(gca, 'XTick', 1:nLevels, 'XTickLabel', strengthLabels);
-xtickangle(0);
-xlim([0.5 nLevels+0.5]);
-xlabel('Signal-strength source'); ylabel('Valid trials');
-title('Trials contributing to each estimate');
-grid on
 drawStrengthTable(fig, strengthMap);
 sgtitle(sprintf('Subject %s: fixed-strength condition checks', char(subjects(1))));
 end

@@ -25,7 +25,7 @@ classdef EyeTracker < handle
         binocular       = 'NO';         % NO: only the eye in eye is recorded
         calibrationArea = [0.60 0.65];  % calibration and validation targets span this proportion of the screen width
                                         % and height, away from the corners
-        autoCalibration = 'NO';         % NO: each target is accepted with Enter or the space bar; YES: once gaze is stable
+        autoCalibration = 'YES';        % NO: each target is accepted with Enter or the space bar; YES: once gaze is stable
         ellipseFitter   = 'NO';         % NO: pupil centre from its centroid; YES: from an ellipse fit
         pupilDiameter   = 'NO';         % NO: pupil size saved as area; YES: as diameter
         fileEvents      = 'LEFT,RIGHT,MESSAGE';
