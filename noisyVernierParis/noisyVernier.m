@@ -45,8 +45,11 @@ function noisyVernier(varargin)
 %   * used nominal refresh rate
 %   * simulated responses based on a Quadrant-template, looking at mean
 %   intensitities within a quadrant
-% 14.11.2026:
+% 03.12.2026:
 %   * removed audio feedback and replaced with visual feedback
+%   * added EyeTracking capabilities
+%   * modified sizes and instructions
+%   * 
 %#########################################################
 
 global sci p pp et
@@ -62,11 +65,10 @@ p.addParameter('TestMode', 0, @isscalar);                           % 0: Product
 p.addParameter('Screen',  [],  @isscalar);                          % Psychtoolbox screen ID;
 p.addParameter('ResultsFilename', [], @(x) isempty(x) || ischar(x));% [] = automatic filename; character path = specified file; '' = no saving
 p.addParameter('ScreenDist', 56, @(x) isscalar(x) && x>0);          % [cm] Distance eye-to-monitor.
-
-p.addParameter('InfoScreenFct',...                                  % Handle of a info screen presentation function,
-    @(wnd,txt,isTest,language) ...                                  % pointing to: [isEsc] = ShowInfo(wnd, txt, isTest,language);
-    showInfoScreenPTB(wnd,txt,isTest,language));                    % See showInfoScreenPTB for  more info.                 
-                                                                   
+                               
+p.addParameter('InfoScreenFct', ...                                 % Handle of a info screen presentation function,
+    @(wnd, txt, isTest, language, varargin) ...                     % pointing to: [isEsc] = ShowInfo(wnd, txt, isTest,language,showExamples);
+    showInfoScreenPTB(wnd, txt, isTest, language, varargin{:}));    % See showInfoScreenPTB for  more info.                                                                              
 
 p.addParameter('subjnr', 'dummy', @ischar);                         % Subjnr
 
@@ -621,7 +623,7 @@ try
     Screen('Flip', wnd);
 
     % Show instructions; nonzero test modes skip waiting for a keypress.
-    isEsc=p.InfoScreenFct(wnd, Instructions, p.TestMode~=0,p.Language);
+    isEsc = p.InfoScreenFct(wnd, Instructions, p.TestMode ~= 0, p.Language, true);
 
     if isEsc 
         error('Aborted with ESC...'); 
@@ -1125,7 +1127,7 @@ try
     end
     
     p.pc = pc;
-    if p.UseQuest
+    if ~p.UseQuest
         isEsc = p.InfoScreenFct( ...
             wnd, sprintf('PC = %.1f %%', pc), p.TestMode ~= 0, p.Language);
     end
@@ -1628,7 +1630,7 @@ function [tex,patch,meta,baseTex,displayedPatch] = MakeVernierSignalTextureAt(po
 end
 
 %% Helper Functions ---------------------------------------------------------------------------
-function isEsc = showInfoScreenPTB(wnd, txt, isTest, language)
+function isEsc = showInfoScreenPTB(wnd, txt, isTest, language, showExamples)
 % Display custom text or a 'practice', 'regular', or 'done' message.
 % INPUTS
 % wnd:    Psychtoolbox onscreen-window pointer.
@@ -1638,6 +1640,11 @@ function isEsc = showInfoScreenPTB(wnd, txt, isTest, language)
 %
 % OUTPUTS
 % isEsc: true if Escape is detected.
+
+
+    if nargin < 5
+        showExamples = false;
+    end
 
     if nargin < 3 || isempty(isTest)
         isTest = false;
@@ -1682,9 +1689,56 @@ function isEsc = showInfoScreenPTB(wnd, txt, isTest, language)
     end
 
     txt = strrep(txt, '\n', newline);
-    DrawFormattedText(wnd, txt, 'center', 'center', WhiteIndex(wnd), 70);
-    Screen('Flip', wnd);
+    white = WhiteIndex(wnd);
 
+    if showExamples
+        [screenW, screenH] = Screen('WindowSize', wnd);
+
+        oldTextSize = Screen('TextSize', wnd);
+        Screen('TextSize', wnd, min(oldTextSize, round(screenH / 28)));
+
+        % Reserve space above the text for the drawings and key labels.
+        exampleSpace = 240;
+        textArea = [0, exampleSpace, screenW, screenH];
+
+        % Center all instructions within the remaining area.
+        [~, ~, textBounds] = DrawFormattedText( ...
+            wnd, txt, 'center', 'center', white, 70, ...
+            [], [], [], [], textArea);
+
+        % Position the drawings above the text.
+        y = textBounds(2) - exampleSpace + 56;
+
+        for direction = [-1 1]
+            x = screenW * (0.5 + direction * 0.12);
+
+            % Top segment.
+            Screen('FillRect', wnd, white, ...
+                [x-4, y-56, x+4, y-6]);
+
+            % Bottom segment.
+            bottomX = x + direction * 20;
+            Screen('FillRect', wnd, white, ...
+                [bottomX-4, y+6, bottomX+4, y+56]);
+
+            if direction == -1
+                keyLabel = '[ <- ]';
+            else
+                keyLabel = '[ -> ]';
+            end
+
+            labelArea = [x-120, 0, x+120, screenH];
+            DrawFormattedText(wnd, keyLabel, 'center', y+110, white, ...
+                [], [], [], [], [], labelArea);
+        end
+
+        Screen('TextSize', wnd, oldTextSize);
+    else
+        DrawFormattedText(wnd, txt, 'center', 'center', white, 70);
+    end
+
+    Screen('Flip', wnd);
+    
     isDone = strcmp(specialValue, 'done');
     if isTest || isDone
         % Test mode skips the final-message pause too.
